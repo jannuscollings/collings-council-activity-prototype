@@ -120,6 +120,15 @@ svg.lucide{width:17px;height:17px;stroke-width:2;flex-shrink:0}.btn svg.lucide,.
 .assistant-entry p{margin:4px 0 0}.assistant-entry ul{padding-left:20px;margin:8px 0}.assistant-entry li+li{margin-top:10px}
 .assistant-entry.from-user{width:fit-content;max-width:88%;margin-left:auto;padding:10px 14px;border-radius:14px;background:var(--teal-soft)}
 .assistant-entry .textlink{font-size:inherit;padding:0}
+.assistant-card{margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.assistant-card h3{margin:0 0 8px;font-size:15px}
+.assistant-card .assistant-table-wrap{overflow:auto}
+.assistant-card table{border-collapse:collapse;width:100%;font-size:12px}
+.assistant-card th,.assistant-card td{padding:7px;text-align:left;border-bottom:1px solid var(--line)}
+.assistant-card .assistant-fields{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.assistant-fields input,.assistant-fields select{min-width:0;max-width:100%;padding:7px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.assistant-card .btn{margin:6px 6px 0 0}
+.assistant-card p:empty{display:none}
 .assistant-form{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:14px;background:#fff;box-shadow:0 2px 8px #0d24270d}
 .assistant-form:focus-within{border-color:var(--teal-dark)}
 .assistant-form input{flex:1;min-width:0;padding:10px;border:0;background:transparent;font:inherit}
@@ -360,8 +369,8 @@ const stageTone=s=>s==='Approved'?'green':s==='Advertising'||s==='Further info'?
 function stats(){const counts={all:data.length,review:data.filter(reviewNeeded).length,flagged:data.filter(d=>d.signalFlag&&!d.dismissed).length,dismissed:data.filter(d=>d.dismissed).length};$('tabs').innerHTML=[['all','All activity'],['review','Needs match review'],['flagged','Flagged signals'],['dismissed','Dismissed']].map(([key,label])=>`<button class="tab ${tab===key?'selected':''}" data-tab="${key}">${label} <span style="color:#9aa3aa">${counts[key]}</span></button>`).join('');$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;shown=5;render()});const stat=$('activityView').querySelectorAll('.statvalue');stat[0].textContent=data.length;stat[1].textContent=counts.review;stat[2].textContent=data.filter(d=>d.signalFlag).length;stat[3].textContent='Sample data';}
 function filteredActivity(){const q=$('search').value.toLowerCase().trim(),c=$('council').value,k=$('kind').value;return data.map((d,i)=>({d,i})).filter(({d})=>(tab==='all'||tab==='review'&&reviewNeeded(d)||tab==='flagged'&&d.signalFlag&&!d.dismissed||tab==='dismissed'&&d.dismissed)&&(!q||`${d.address} ${d.suburb} ${d.app}`.toLowerCase().includes(q))&&(!c||d.council===c)&&(!k||activityType(d)===k)&&(!$('matchFilter').value||($('matchFilter').value==='Needs review'?reviewNeeded(d):matchLabel(d)===$('matchFilter').value))&&(!$('listFilter').value||sourceLists(d).includes($('listFilter').value))&&(!$('date').value||(d.date&&new Date(d.date)>=new Date($('date').value)))&&(!$('dateTo').value||(d.date&&new Date(d.date)<=new Date($('dateTo').value))));
 }
-$('exportActivity').onclick=()=>{
-  const rows=filteredActivity().map(({d})=>[d.app,d.address,d.suburb,d.council,d.type,d.stage,d.date,matchLabel(d)]);
+function downloadCouncilActivity(records){
+  const rows=records.map(d=>[d.app,d.address,d.suburb,d.council,d.type,d.stage,d.date,matchLabel(d)]);
   if(!rows.length){toast('No sample records match this view');return}
   const quote=value=>{
     const cell=String(value??'');
@@ -376,7 +385,8 @@ $('exportActivity').onclick=()=>{
   link.download='council-activity.csv';
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
-};
+}
+$('exportActivity').onclick=()=>downloadCouncilActivity(filteredActivity().map(({d})=>d));
 function render(){stats();const rows=filteredActivity();$('rows').innerHTML=rows.length?rows.slice(0,shown).map(({d,i})=>`<tr class="${selected===i?'active':''}" data-id="${i}"><td><div class="address">${safe(d.address)}</div><div class="subline">${safe(d.suburb)}</div></td><td><div class="type">${safe(signalFor(d))} ${d.newRecord?'<span class="pill blue">New application</span>':''}</div><div class="subline">${safe(d.app)}</div></td><td><span class="pill ${stageTone(d.stage)}">${safe(d.stage||'Not provided')}</span><div class="subline">${safe(sourceLists(d).join(' · '))}</div>${d.lastRunSeen===false?'<div class="subline">Not seen in latest run</div>':''}</td><td class="mutedcell">${safe(d.council)}</td><td class="mutedcell">${safe(d.date)}</td><td><span class="pill ${d.match==='confirmed'?'green':'amber'}">${matchLabel(d)}</span>${linkLabel[propertyLinkState(d)] ? '<div class="subline">' + linkLabel[propertyLinkState(d)] + '</div>' : ''}</td><td class="open"><button type="button" class="textlink" data-source="${i}" aria-label="View sample source for ${safe(d.app)}">View source <i data-lucide="arrow-up-right"></i></button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">No activity matches this view.</td></tr>';$('resultCount').textContent=`Showing ${Math.min(shown,rows.length)} of ${rows.length} sample records`;$('more').disabled=shown>=rows.length;$('rows').querySelectorAll('tr[data-id]').forEach(row=>row.onclick=e=>{const source=e.target.closest('[data-source]');openDetail(+row.dataset.id);if(source)openSource()});}
 function openDetail(id){selected=id;const d=data[id];renderFlowProgress(d);$('detailCouncil').textContent=d.council+' Council';$('detailTitle').textContent=d.type+(d.newRecord?' · New application':'');$('signalName').textContent=signalFor(d);$('signalSelect').value=signalFor(d);$('inactiveEvidence').value=d.inactiveEvidence||'';renderEvidenceInput();$('signalReviewStatus').textContent=d.signalFlag?'Flagged':d.signalConfirmed?'Confirmed':'Suggested';$('signalReviewStatus').className='pill '+(d.signalFlag?'amber':d.signalConfirmed?'green':'blue');$('signalEvidence').textContent='From proposal: '+d.description;$('signalNote').textContent=d.signalFlag?'Flagged for rule review. This label should not be treated as verified.':d.signalConfirmed?'Label confirmed for this demo.':'Suggested from the application description; verify before use.';$('detailAddress').textContent=d.address+' · '+d.suburb;$('detailFields').innerHTML=[['Application no.',d.app],['Current stage',d.stage],['Date lodged',d.date],['Proposal',d.description],['Decision',d.decision],['Decision date',d.decisionDate],['Source lists',sourceLists(d).join(', ')],['Last seen (sample)',d.checked],['Latest run presence',freshness(d)]].map(([l,v])=>`<div class="detailrow"><label>${l}</label><span>${safe(v || 'Not provided')}</span></div>`).join('');$('sourceTitle').textContent=d.council+' Council · planning register';renderPropertyMatch(d);$('matchReview').style.display='none';renderTimeline(d);$('backToRun').hidden=!d.importRun;
 $('sourceMeta').innerHTML=`<div><b>Provider:</b> Direct council register · fictional record</div><div><b>Council:</b> ${safe(d.council)} Council</div><div><b>Application:</b> ${safe(d.app)}</div><div><b>Data type:</b> Mock planning application</div><div><b>Last checked:</b> ${safe(d.checked)}</div><div class="small-note">The register link opens the council’s public entry page. This fictional reference has no live application page.</div>`;$('statusNotice').innerHTML=(d.stageHistory?`<div class="status-update">Status changed from ${safe(d.stageHistory.from)} to ${safe(d.stage)} in this demo. Previous status retained in property history.</div>`:'')+(d.stage==='Approved'?'<div class="status-update">Approved application · construction activity unverified. Approval alone does not mean no work has started.</div>':'');$('createdTaskSection').style.display=d.followUp?'block':'none';$('taskDetail').style.display='none';if(d.followUp){$('createdTaskCard').innerHTML=`<strong>${safe(d.followUp.title)} <span class="pill green">${safe(d.followUp.status)}</span></strong><span>${safe(d.followUp.assignee)} · ${d.followUp.due?'Due '+safe(d.followUp.due):'No due date'}</span><div class="small-note">Click to open task details</div>`;}$('followup').textContent=d.followUp?'View follow-up task':'Create follow-up';$('followup').disabled=d.dismissed;$('followup').style.display=linkReady(d)&&signalFor(d)!=='Early development sign'&&(d.sourceViewed||d.followUp)?'inline-block':'none';$('dismiss').textContent=d.dismissed?'Restore activity':'Dismiss';if(signalFor(d)==='Early development sign')$('signalNote').textContent='Review only · excluded from Opportunities and automatic lead creation.';$('drawer').classList.add('show');render()}
@@ -451,7 +461,35 @@ function renderPropertyContext() {
 }
 function propertyView(){const d=data[selected];if(!linkReady(d))return;currentProperty=proposedProfile(d);$('propertyHeading').textContent=currentProperty.split(',')[0];$('profileAddress').textContent=currentProperty;$('propertySuburb').textContent=currentProperty.split(',').slice(1).join(',').trim();$('drawer').classList.remove('show');$('activityView').classList.add('hide');$('suburbView').classList.remove('show');$('propertyView').classList.add('show');renderPropertyContext();renderHistory()}
 function renderHistory(){const entries=data.map((d,i)=>({d,i})).filter(({d})=>linkReady(d)&&proposedProfile(d)===currentProperty);$('propertyActivityCount').textContent=entries.length;$('propertyTaskCount').textContent=entries.filter(({d})=>signalFor(d)!=='None / unclear').length;$('propertyHistory').innerHTML=entries.map(({d,i})=>`<div class="history-card"><h3>${safe(signalFor(d))} ${signalFor(d)==='Early development sign'?'<span class="pill amber">Review only</span>':''} <span class="pill ${stageTone(d.stage)}">${safe(d.stage)}</span></h3><p>${safe(d.council)} Council · ${safe(d.app)} · Lodged ${safe(d.date)}</p><p>${safe(d.description)}</p><p>Source: direct council register demo · last seen ${safe(d.checked)} · ${safe(freshness(d))} · ${safe(sourceLists(d).join(', '))} · ${d.signalFlag?'Flagged for review':d.signalConfirmed?'Signal confirmed':'Suggested signal'}</p>${d.stageHistory?`<p>Status history: ${safe(d.stageHistory.from)} to ${safe(d.stage)} · ${safe(d.stageHistory.changed||d.checked)}</p>`:''}<button class="btn" data-activity="${i}">Open application</button> ${d.sourceViewed&&!d.dismissed&&signalFor(d)!=='Early development sign'?`<button class="btn primary" data-activity="${i}" data-followup ${d.council==='Darebin'&&d.app==='D/98910/2026'?'data-walkthrough-followup':''}>${d.followUp?'View follow-up':'Create follow-up'}</button>`:''}</div>`).join('')||'<div class="empty">No council applications found for this property.</div>';$('propertyHistory').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('propertyView').classList.remove('show');$('activityView').classList.remove('hide');openDetail(+b.dataset.activity);if(b.hasAttribute('data-followup'))$('followup').click()})}
-$('search').oninput=render;$('council').onchange=render;$('kind').onchange=render;for(const id of ['matchFilter','listFilter','date','dateTo'])$(id).onchange=()=>{shown=5;render()};$('clear').onclick=()=>{for(const id of ['search','council','kind','matchFilter','listFilter','date','dateTo'])$(id).value='';shown=5;render()};$('more').onclick=()=>{shown+=5;render()};$('refresh').onclick=()=>{if(!data.some(d=>d.app==='D/98910/2026')){data.unshift({address:'88 Lanternfern Way',suburb:'Northcote VIC 3070',type:'Extension / renovation',stage:'Lodged',council:'Darebin',date:'10 Nov 2026',app:'D/98910/2026',description:'Proposed first-floor addition to an existing dwelling.',sampleSignal:'Extension or renovation',candidates:['88 Lanternfern Way, Northcote VIC 3070'],match:'suggested',checked:'10 Nov 2026',newRecord:true});save();tab='all';render();openDetail(0);toast('New sample application added to the inbox');return}const d=data.find(x=>x.app==='D/98912/2026');if(d&&!d.stageHistory){d.stageHistory={from:d.stage,date:d.checked,changed:'10 Nov 2026'};d.stage='Approved';d.decision='Approved';d.decisionDate='10 Nov 2026';d.checked='10 Nov 2026';save();render();if(data[selected]===d&&$('drawer').classList.contains('show'))openDetail(selected);toast('Existing sample application updated to Approved')}else toast('Sample records are up to date')};$('close').onclick=()=>$('drawer').classList.remove('show');$('scrim').onclick=$('close').onclick;$('reviewMatch').onclick=reviewMatch;$('confirmMatch').onclick=()=>{const d=data[selected];if(!d.sourceViewed){toast('Mark the source reviewed first');openSource();return}if(!choice||!crmProperties.includes(choice)){toast('Choose an existing CRM property first');return}if(addressKey(choice)!==addressKey(councilAddress(d))){toast('Address differs; verify house number or unit before linking');return}d.property=choice;d.match='confirmed';if(d.linkIssue?.startsWith('Address mismatch'))delete d.linkIssue;d.newRecord=false;save();openDetail(selected);toast('Sample Property ID match confirmed')};$('holdPropertyMatch').onclick=()=>{
+$('search').oninput=render;$('council').onchange=render;$('kind').onchange=render;for(const id of ['matchFilter','listFilter','date','dateTo'])$(id).onchange=()=>{shown=5;render()};$('clear').onclick=()=>{for(const id of ['search','council','kind','matchFilter','listFilter','date','dateTo'])$(id).value='';shown=5;render()};$('more').onclick=()=>{shown+=5;render()};function applySampleUpdate(){
+  if (!data.some(d => d.app === 'D/98910/2026')) {
+    const record = {address:'88 Lanternfern Way',suburb:'Northcote VIC 3070',type:'Extension / renovation',
+      stage:'Lodged',council:'Darebin',date:'10 Nov 2026',app:'D/98910/2026',
+      description:'Proposed first-floor addition to an existing dwelling.',sampleSignal:'Extension or renovation',
+      candidates:['88 Lanternfern Way, Northcote VIC 3070'],match:'suggested',checked:'10 Nov 2026',newRecord:true};
+    data.unshift(record);
+    save();
+    tab = 'all';
+    render();
+    return {record, message:'New sample application added to the inbox', added:true};
+  }
+  const record = data.find(d => d.app === 'D/98912/2026');
+  if (record && !record.stageHistory) {
+    record.stageHistory = {from:record.stage,date:record.checked,changed:'10 Nov 2026'};
+    record.stage = record.decision = 'Approved';
+    record.decisionDate = record.checked = '10 Nov 2026';
+    save();
+    render();
+    return {record, message:'Existing sample application updated to Approved'};
+  }
+  return {message:'Sample records are up to date'};
+}
+$('refresh').onclick=()=>{
+  const {record,message,added} = applySampleUpdate();
+  if (added) openDetail(0);
+  else if (record && data[selected] === record && $('drawer').classList.contains('show')) openDetail(selected);
+  toast(message);
+};$('close').onclick=()=>$('drawer').classList.remove('show');$('scrim').onclick=$('close').onclick;$('reviewMatch').onclick=reviewMatch;$('confirmMatch').onclick=()=>{const d=data[selected];if(!d.sourceViewed){toast('Mark the source reviewed first');openSource();return}if(!choice||!crmProperties.includes(choice)){toast('Choose an existing CRM property first');return}if(addressKey(choice)!==addressKey(councilAddress(d))){toast('Address differs; verify house number or unit before linking');return}d.property=choice;d.match='confirmed';if(d.linkIssue?.startsWith('Address mismatch'))delete d.linkIssue;d.newRecord=false;save();openDetail(selected);toast('Sample Property ID match confirmed')};$('holdPropertyMatch').onclick=()=>{
   const d=data[selected];
   if(d.match==='confirmed')return;
   d.match='held';
@@ -707,7 +745,7 @@ function filterAssistantRecords(records, query) {
     [/\b(?:tree removals?|early development)\b/, record => signalFor(record) === 'Early development sign']
   ].filter(([pattern]) => pattern.test(query));
   const links = [
-    [/\b(?:mismatches?|wrong (?:address|links?)|links? (?:needs?|needing) review|address differences?)\b/, 'review'],
+    [/\b(?:mismatches?|wrong (?:address|links?)|links? (?:needs?|needing) review|property link issues?|address differences?)\b/, 'review'],
     [/\b(?:verified|working (?:links?|profiles?))\b/, 'verified'],
     [/\b(?:profile unavailable|missing profiles?|without (?:a )?profiles?)\b/, 'unavailable']
   ].filter(([pattern]) => pattern.test(query)).map(([, state]) => state);
@@ -724,6 +762,14 @@ function filterAssistantRecords(records, query) {
 
 function showAssistantResults(command, records) {
   assistantChat.results = records;
+  const table = assistantChat.table;
+  if (table && /^(?:show|list|only|filter|of those)/.test(command)) {
+    table.showResults(records);
+    const reply = addAssistantMessage('Council Assistant', 'Updated the table. '
+      + records.length + (records.length === 1 ? ' application matches.' : ' applications match.'));
+    reply.append(assistantButton('View filtered table', table.showCard));
+    return;
+  }
   if (!records.length) {
     addAssistantMessage('Council Assistant', 'No sample applications match that scope. Try “Show all applications” to start over.');
     return;
@@ -748,10 +794,7 @@ function showAssistantResults(command, records) {
     reference.className = 'textlink';
     reference.textContent = record.app;
     reference.setAttribute('aria-label', 'View sample source for ' + record.app);
-    reference.onclick = () => {
-      openDetail(data.indexOf(record));
-      openSource();
-    };
+    reference.onclick = () => showAssistantApplication(record);
     const state = propertyLinkState(record);
     item.append(reference, ' · ' + councilAddress(record) + ' · ' + (record.stage || 'Status unavailable')
       + ' · ' + (linkLabel[state] || matchLabel(record)));
@@ -813,7 +856,7 @@ function startAssistantIntake() {
   addAssistantMessage('Council Assistant', 'I’ll set up a fictional application and an internal intake review. ' + assistantIntakeFields[0][1]);
 }
 
-function handleAssistantIntake(prompt, command) {
+function handleAssistantIntake(prompt, command, quiet = false) {
   if (/^(?:no|cancel|discard(?: (?:the )?draft)?)$/.test(command)) {
     assistantChat.intake = null;
     addAssistantMessage('Council Assistant', 'Draft discarded. No application or task was created.');
@@ -852,7 +895,7 @@ function handleAssistantIntake(prompt, command) {
     tasks.type = 'button';
     tasks.className = 'textlink';
     tasks.textContent = 'View follow-up tasks';
-    tasks.onclick = () => navigate('tasks');
+    tasks.onclick = () => openAssistantTool('tasks');
     entry.append(tasks);
     return;
   }
@@ -880,7 +923,7 @@ function handleAssistantIntake(prompt, command) {
   draft[key] = key === 'due' && command === 'skip' ? '' : value;
   draft.step++;
   const next = assistantIntakeFields[draft.step];
-  addAssistantMessage('Council Assistant', next ? next[1]
+  if (!quiet || !next) addAssistantMessage('Council Assistant', next ? next[1]
     : 'Ready to create ' + draft.app + ' for ' + draft.council + ' at ' + councilAddress(draft) + '. Proposal: ' + draft.description
       + '. The intake review is assigned to Alex Morgan' + (draft.due ? ', due ' + draft.due : '')
       + '. Reply “Yes, create it” to save both demo records or “Cancel” to discard them.');
@@ -922,7 +965,7 @@ function handleAssistantPrompt(prompt) {
     view.className = 'textlink';
     view.textContent = 'View follow-up tasks';
     view.onclick = () => {
-      navigate('tasks');
+      openAssistantTool('tasks');
     };
     reply.append(view);
   } else if (/^(no|cancel|discard(?: (?:the )?draft)?)$/.test(command)) {
@@ -933,7 +976,7 @@ function handleAssistantPrompt(prompt) {
     draftAssistantFollowUp(findAssistantRecords(command));
   } else if (/^(?:hi|hello|what can you do)$/.test(command)) {
     addAssistantMessage('Council Assistant', 'I can find and compare sample applications, explain property links, and draft internal follow-ups. Try “Show all applications”.');
-  } else if (/\b(?:applications?|permits?|records?|list|results?|review|check|compare|explain|why|sources?|which|what about|details|mismatches?|verified|approved|those|them|only|first|second|third|start over)\b/.test(command)
+  } else if (/\b(?:applications?|permits?|records?|list|results?|filter|review|check|compare|explain|why|sources?|which|what about|details|mismatches?|verified|approved|those|them|only|first|second|third|start over)\b/.test(command)
     || data.some(record => command.includes(record.app.toLowerCase()))) {
     showAssistantResults(command, findAssistantRecords(command));
   } else {
@@ -965,16 +1008,351 @@ $('assistantHistory').onchange = event => {
   $('assistantWelcome').hidden = !showingCurrent || assistantChat.log.hasChildNodes();
   assistantChats.current.log.hidden = !showingCurrent || !assistantChats.current.log.hasChildNodes();
 };
+function assistantElement(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+
+function assistantButton(label, onClick) {
+  const button = assistantElement('button', label, 'btn');
+  button.type = 'button';
+  button.onclick = onClick;
+  return button;
+}
+
+function assistantCard(title) {
+  const card = assistantElement('section', '', 'assistant-card');
+  const entry = addAssistantMessage('Council Assistant', '');
+  card.append(assistantElement('h3', title));
+  entry.append(card);
+  return card;
+}
+
+function assistantSelect(label, choices) {
+  const select = assistantElement('select');
+  select.setAttribute('aria-label', label);
+  for (const [value, text] of choices) {
+    const option = assistantElement('option', text);
+    option.value = value;
+    select.append(option);
+  }
+  return select;
+}
+
+function assistantTable(headers, rows) {
+  const wrap = assistantElement('div', '', 'assistant-table-wrap');
+  const table = assistantElement('table');
+  const head = assistantElement('thead');
+  const header = assistantElement('tr');
+  for (const label of headers) {
+    const cell = assistantElement('th', label);
+    cell.scope = 'col';
+    header.append(cell);
+  }
+  head.append(header);
+  const body = assistantElement('tbody');
+  for (const row of rows) {
+    const line = assistantElement('tr');
+    for (const value of row) {
+      const cell = assistantElement('td');
+      cell.append(value);
+      line.append(cell);
+    }
+    body.append(line);
+  }
+  table.append(head, body);
+  wrap.append(table);
+  return wrap;
+}
+
+function assistantReference(record) {
+  return assistantButton(record.app, () => showAssistantApplication(record));
+}
+
+function showAssistantApplication(record) {
+  assistantChat.results = [record];
+  const card = assistantCard(record.app + ' · ' + record.council);
+  const filters = sourceLists(record);
+  card.append(assistantElement('p', councilAddress(record)),
+    assistantElement('p', record.description || 'Proposal unavailable.'),
+    assistantElement('p', (record.stage || 'Status unavailable') + ' · ' + (filters.length
+      ? 'Last checked: ' + (record.checked || 'Unavailable') + ' · ' + filters.join(' and ')
+      : 'Demo intake · register review pending')));
+  const state = propertyLinkState(record);
+  card.append(assistantElement('p', linkLabel[state] || matchLabel(record)));
+  if (councilRegisters[record.council]) {
+    const source = assistantElement('a', 'Open council register', 'textlink');
+    source.href = councilRegisters[record.council];
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    card.append(source);
+  }
+  if (reviewNeeded(record)) card.append(assistantButton('Review property match', () => showAssistantReview(record)));
+  if (record.followUp) card.append(assistantButton('Open task', () => showAssistantTask(record)));
+  else if (linkReady(record)) card.append(assistantButton('Draft follow-up', () => draftAssistantFollowUp([record])));
+  assistantChat.scroll.scrollTop = assistantChat.scroll.scrollHeight;
+}
+
+function showAssistantTable(card) {
+  const owner = assistantChat;
+  const controls = assistantElement('div', '', 'assistant-fields');
+  const search = assistantElement('input');
+  search.type = 'search';
+  search.placeholder = 'Search address or reference';
+  search.setAttribute('aria-label', 'Search address or reference');
+  const names = [...new Set(data.map(record => record.council))].sort();
+  const council = assistantSelect('Council', [['', 'All councils'], ...names.map(name => [name, name])]);
+  const stage = assistantSelect('Stage', [['', 'All stages'], ...[...new Set(data.map(record => record.stage).filter(Boolean))].sort().map(name => [name, name])]);
+  const match = assistantSelect('Property link', [['', 'All links'], ['verified', 'Verified'], ['review', 'Needs link review'], ['unavailable', 'Profile unavailable']]);
+  const content = assistantElement('div');
+  controls.append(search, council, stage, match);
+  card.append(controls, content);
+  function showResults(records) {
+    owner.results = records;
+    const count = assistantElement('p', records.length + ' sample applications');
+    const table = assistantTable(['Reference', 'Address', 'Council', 'Stage', 'Property link'], records.map(record =>
+      [assistantReference(record), councilAddress(record), record.council, record.stage || 'Unavailable',
+        linkLabel[propertyLinkState(record)] || matchLabel(record)]));
+    content.replaceChildren(count, table);
+  }
+  function runFilters() {
+    const query = search.value.trim().toLowerCase();
+    showResults(data.filter(record => !record.dismissed
+      && (!query || (record.app + ' ' + councilAddress(record)).toLowerCase().includes(query))
+      && (!council.value || record.council === council.value)
+      && (!stage.value || record.stage === stage.value)
+      && (!match.value || propertyLinkState(record) === match.value)));
+  }
+  search.oninput = runFilters;
+  for (const field of [council, stage, match]) field.onchange = runFilters;
+  owner.table = {showResults, showCard: () => card.scrollIntoView({block:'nearest'})};
+  runFilters();
+}
+
+function showAssistantReview(record) {
+  assistantChat.results = [record];
+  const card = assistantCard('Property ID Review · ' + record.app);
+  const addresses = [record.property, ...(record.candidates || [])].filter(Boolean);
+  const candidates = [...new Set(addresses)].filter(address => crmProperties.includes(address));
+  card.append(assistantTable(['Council address', 'Proposed profile'], [[councilAddress(record), proposedProfile(record) || 'None']]));
+  const select = assistantSelect('Verified property candidate', [['', 'Choose a candidate'], ...candidates.map(address => [address, address])]);
+  const source = councilRegisters[record.council];
+  if (source) {
+    const link = assistantElement('a', 'Open council register', 'textlink');
+    link.href = source;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    card.append(link);
+  }
+  const reviewed = assistantElement('input');
+  reviewed.type = 'checkbox';
+  reviewed.checked = Boolean(record.sourceViewed);
+  const reviewLabel = assistantElement('label');
+  reviewLabel.append(reviewed, ' I reviewed the source');
+  const result = assistantElement('p', '');
+  result.setAttribute('role', 'status');
+  if (candidates.length) {
+    card.append(assistantElement('p', 'Only the exact address can be linked.'), select, reviewLabel,
+      assistantButton('Confirm demo match', () => {
+        if (!reviewed.checked || !candidates.includes(select.value) || addressKey(select.value) !== addressKey(councilAddress(record))) {
+          result.textContent = 'Review the source and choose the exact address first.';
+          return;
+        }
+        record.sourceViewed = true;
+        record.property = select.value;
+        record.match = 'confirmed';
+        record.newRecord = false;
+        if (record.linkIssue?.startsWith('Address mismatch')) delete record.linkIssue;
+        save();
+        render();
+        result.textContent = 'Verified demo property link saved.';
+      }));
+  }
+  card.append(assistantButton('Put on hold', () => {
+    if (record.match === 'confirmed') {
+      result.textContent = 'This match is confirmed. No changes made.';
+      return;
+    }
+    record.match = 'held';
+    save();
+    render();
+    result.textContent = 'Match put on hold in the demo.';
+  }), result);
+}
+
+function showAssistantTask(record) {
+  const task = record.followUp;
+  if (!task) return;
+  const card = assistantCard(task.title);
+  card.append(assistantElement('p', task.assignee + ' · ' + task.application + (task.due ? ' · Due ' + task.due : '')),
+    assistantElement('p', task.note));
+  const status = assistantSelect('Task status', ['To do', 'In progress', 'Done'].map(value => [value, value]));
+  status.value = task.status;
+  const result = assistantElement('p');
+  result.setAttribute('role', 'status');
+  card.append(status, assistantButton('Save demo status', () => {
+    task.status = status.value;
+    save();
+    result.textContent = 'Demo task status saved: ' + task.status + '.';
+  }), result);
+}
+
+function openAssistantIntakeForm() {
+  const card = assistantCard('Add mock application');
+  const form = assistantElement('form');
+  form.className = 'assistant-fields';
+  const council = assistantSelect('Council', [['', 'Choose council'], ...Object.keys(councilRegisters).map(name => [name, name])]);
+  council.required = true;
+  const fields = [['Application reference', 'text', true], ['Street, suburb', 'text', true],
+    ['Proposal', 'text', true], ['Due date (optional)', 'date', false]].map(([label,type,required]) => {
+    const input = assistantElement('input');
+    input.type = type;
+    input.placeholder = label;
+    input.setAttribute('aria-label', label);
+    input.required = required;
+    input.maxLength = 300;
+    return input;
+  });
+  const submit = assistantButton('Review draft', () => {});
+  submit.type = 'submit';
+  const message = assistantElement('p');
+  message.setAttribute('role','status');
+  form.append(council, ...fields, submit, message);
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (assistantChat.intake || assistantChat.draft) {
+      message.textContent = 'Finish or cancel the current draft before starting another.';
+      return;
+    }
+    assistantChat.intake = {step:0};
+    for (const input of [council, ...fields]) {
+      const previous = assistantChat.intake.step;
+      const value = input.value.trim() || 'Skip';
+      handleAssistantIntake(value, value.toLowerCase(), true);
+      if (assistantChat.intake.step === previous) {
+        assistantChat.intake = null;
+        message.textContent = 'Check the reference and use a street address and suburb separated by a comma.';
+        input.focus();
+        return;
+      }
+    }
+    message.textContent = 'Draft ready. Confirm or cancel in chat.';
+  };
+  card.append(form);
+}
+
+function openAssistantUpdates() {
+  const card = assistantCard('Check for sample updates');
+  const added = !data.some(record => record.app === 'D/98910/2026');
+  const changed = data.some(record => record.app === 'D/98912/2026' && !record.stageHistory);
+  const summary = assistantElement('p', added ? 'New sample application available: D/98910/2026.'
+    : changed ? 'A sample status update is available for D/98912/2026.' : 'Sample records are up to date.');
+  card.append(summary);
+  if (!added && !changed) return;
+  const apply = assistantButton('Apply sample update', () => {
+    const stillNew = !data.some(record => record.app === 'D/98910/2026');
+    const stillChanged = data.some(record => record.app === 'D/98912/2026' && !record.stageHistory);
+    if (added !== stillNew || (!added && !stillChanged)) {
+      summary.textContent = 'This preview is out of date. Open Check for sample updates again.';
+      apply.disabled = true;
+      return;
+    }
+    const {record, message} = applySampleUpdate();
+    summary.textContent = message + '.';
+    if (record) card.append(assistantReference(record));
+    apply.disabled = true;
+  });
+  card.append(apply);
+}
+
+function openAssistantExport() {
+  const records = assistantChat.results ?? data.filter(record => !record.dismissed);
+  const card = assistantCard('Export filtered activity');
+  card.append(assistantElement('p', records.length + ' selected applications.'));
+  if (records.length) {
+    card.append(assistantTable(['Reference', 'Address', 'Council'], records.map(record =>
+      [assistantReference(record), councilAddress(record), record.council])));
+    card.append(assistantButton('Download CSV', () => downloadCouncilActivity(records)));
+  }
+}
+
+function openAssistantSuburbs() {
+  const card = assistantCard('Suburb activity');
+  const suburbs = [...new Set(data.map(record => record.suburb))].sort();
+  const select = assistantSelect('Suburb', [['', 'Choose a suburb'], ...suburbs.map(suburb => [suburb, suburb])]);
+  const content = assistantElement('div');
+  select.onchange = () => {
+    const records = data.filter(record => !record.dismissed && record.suburb === select.value);
+    assistantChat.results = records;
+    content.replaceChildren(assistantElement('p', records.length + ' sample applications in this suburb.'));
+    if (records.length) content.append(assistantTable(['Reference', 'Address', 'Stage'], records.map(record =>
+      [assistantReference(record), record.address, record.stage || 'Unavailable'])));
+  };
+  card.append(select, content);
+}
+
+function openAssistantImports() {
+  const card = assistantCard('Import runs');
+  const run = assistantSelect('Sample import run', [['latest','Run #003 · Needs review'],
+    ['interrupted','Run #002 · Interrupted'],['complete','Run #001 · Completed']]);
+  const content = assistantElement('div');
+  function renderRun() {
+    if (run.value !== 'latest') {
+      content.replaceChildren(assistantElement('p', run.value === 'interrupted'
+        ? 'Darebin checked. Merri-bek and the next two councils were not checked.'
+        : 'Prior sample run completed with no new or changed records.'));
+      return;
+    }
+    content.replaceChildren(assistantElement('p', importItems.length + ' sample results from Darebin and Merri-bek.'),
+      assistantTable(['Reference','Council','Result','Details'], importItems.map(item => {
+        const record = data.find(application => application.app === item.app);
+        const detail = assistantButton('View details', () => {
+          const details = assistantCard(item.ref + ' · Import result');
+          details.append(assistantElement('p', item.why), assistantElement('p', 'Next step: ' + item.next));
+          if (record) details.append(assistantReference(record));
+        });
+        return [record ? assistantReference(record) : item.ref, item.council, importLabels[importKind(item)], detail];
+      })));
+  }
+  run.onchange = renderRun;
+  card.append(run, content);
+  renderRun();
+}
+
+function openAssistantTool(tool) {
+  if (tool === 'traditional') showAssistantTable(assistantCard('Applications and filters'));
+  if (tool === 'review') {
+    const card = assistantCard('Property ID Review');
+    const queue = data.filter(reviewNeeded);
+    if (!queue.length) card.append(assistantElement('p', 'No sample applications need review.'));
+    else card.append(assistantTable(['Application', 'Council address', 'Match review'], queue.map(record =>
+      [assistantReference(record), councilAddress(record), assistantButton('Review match', () => showAssistantReview(record))])));
+  }
+  if (tool === 'tasks') {
+    const card = assistantCard('Follow-up tasks');
+    const tasks = data.filter(record => record.followUp);
+    if (!tasks.length) card.append(assistantElement('p', 'No demo tasks yet. Draft a follow-up or create a new permit task to start.'));
+    else card.append(assistantTable(['Task', 'Status', 'Application'], tasks.map(record =>
+      [assistantButton(record.followUp.title, () => showAssistantTask(record)), record.followUp.status, assistantReference(record)])));
+  }
+  if (tool === 'newRequest') openAssistantIntakeForm();
+  if (tool === 'refresh') openAssistantUpdates();
+  if (tool === 'exportActivity') openAssistantExport();
+  if (tool === 'openSuburb') openAssistantSuburbs();
+  if (tool === 'imports') openAssistantImports();
+  if (tool === 'trial') {
+    assistantCard('Source coverage').append(assistantTable(['Council', 'Rollout status', 'Source'], councilRollout));
+  }
+  assistantChat.scroll.scrollTop = assistantChat.scroll.scrollHeight;
+}
+
 $('assistantTools').addEventListener('click', event => {
   const action = event.target.closest('[data-assistant-tool], [data-assistant-view]');
   if (!action) return;
   $('assistantTools').open = false;
-  if (action.dataset.assistantView) {
-    navigate(action.dataset.assistantView);
-    return;
-  }
-  setCouncilActivityMode('traditional');
-  if (action.dataset.assistantTool !== 'traditional') $(action.dataset.assistantTool).click();
+  openAssistantTool(action.dataset.assistantTool || action.dataset.assistantView);
 });
 $('assistantListSuggestion').onclick = () => {
   if (!assistantChat.intake) handleAssistantPrompt('Show all applications');
