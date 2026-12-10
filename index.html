@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Council Activity · Collings CRM Prototype v3.3</title>
+<title>Council Activity · Collings CRM Prototype v3.4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -97,6 +97,25 @@ svg.lucide{width:17px;height:17px;stroke-width:2;flex-shrink:0}.btn svg.lucide,.
 #registerLinkWrap{margin:0 0 10px}
 #showPermitExample{margin-top:6px}
 #propertyPlanningContext{margin-top:16px}
+
+/* v3.4 — single-page scope, preserve prior components for rollback only. */
+.council-only .sideitem:not([data-view="activity"]),
+.council-only .activity-switch,.council-only #councilAssistant,
+.council-only .walkthrough-strip,.council-only #openSuburb,
+.council-only #newRequest,.council-only #refresh,
+.council-only #propertyView,.council-only #suburbView,.council-only #reviewView,
+.council-only #tasksView,.council-only #trialView,.council-only #importView,
+.council-only #flowProgress,.council-only #backToRun,
+.council-only .panelactions,.council-only #createdTaskSection,
+.council-only .future-section,.council-only #matchReview,
+.council-only #reviewMatch,.council-only #viewProperty,.council-only #continueMatch,
+.council-only .signal-card label,.council-only .signal-card select,
+.council-only .signal-card .inline-actions,.council-only #inactiveEvidenceWrap,
+.council-only .source-context,.council-only .panelbody>.alert,
+.council-only .collapse-icon {display:none!important}
+.council-only .side-note{font-size:11px}
+.council-only .title-actions #exportActivity{display:inline-flex!important}
+.council-only .summary .stat:last-child .statvalue{font-size:18px}
 </style>
 <style>.filters{flex-wrap:wrap}.filters input[type=date]{max-width:145px;border:0;background:transparent;font:inherit;color:inherit}.filters label.filter{display:flex;align-items:center;gap:6px}.subline{overflow-wrap:anywhere}</style>
 <style>
@@ -146,7 +165,7 @@ svg.lucide{width:17px;height:17px;stroke-width:2;flex-shrink:0}.btn svg.lucide,.
 @media(max-width:680px){.activity-switch{margin-bottom:12px}.council-assistant{height:calc(100dvh - 155px)}}
 </style>
 </head>
-<body>
+<body class="council-only">
 <div class="app">
 
 <div class="layout">
@@ -157,7 +176,7 @@ svg.lucide{width:17px;height:17px;stroke-width:2;flex-shrink:0}.btn svg.lucide,.
     <button class="sideitem" data-view="tasks"><span class="ico" data-lucide="list-checks"></span>Follow-up tasks</button>
     <button class="sideitem" data-view="imports"><span class="ico" data-lucide="database-zap"></span>Import runs</button>
     <button class="sideitem" data-view="trial"><span class="ico" data-lucide="clipboard-check"></span>Source coverage</button>
-    <div class="side-note">Concept screens · fictional applications</div><div class="user-footer"><span class="user-avatar">A</span><span><b>Alex Morgan</b><small>Media / Tech</small></span><span data-lucide="log-out"></span></div>
+    <div class="side-note">Council Activity · fictional applications</div><div class="user-footer"><span class="user-avatar">A</span><span><b>Alex Morgan</b><small>Media / Tech</small></span><span data-lucide="log-out"></span></div>
   </aside>
   <main><div class="activity-view" id="activityView">
     <div class="activity-switch">
@@ -240,17 +259,17 @@ svg.lucide{width:17px;height:17px;stroke-width:2;flex-shrink:0}.btn svg.lucide,.
       </div>
     </section>
     <section id="traditionalActivity" hidden>
-    <div class="crumb">Properties&nbsp; / &nbsp;<b>Council Activity</b> <span class="version-chip">GUIDED TOUR</span></div>
+    <div class="crumb">Properties&nbsp; / &nbsp;<b>Council Activity</b> <span class="version-chip">V3.4 · DATA INTEGRATION</span></div>
     <div class="titlebar">
-      <div><h1>Council Activity</h1><div class="subtitle">Planning applications across selected councils. Review the source and property identity before taking action.</div></div>
+      <div><h1>Council Activity</h1><div class="subtitle">Planning applications from council registers. Search, filter and inspect source records and property matches.</div></div>
       <div class="title-actions"><button class="btn" id="exportActivity" type="button"><span data-lucide="download"></span> Export</button><button class="btn" id="newRequest"><span data-lucide="plus"></span> Add mock application</button><button class="btn primary" id="refresh"><span data-lucide="refresh-cw"></span> Check for updates</button></div>
     </div>
-    <div class="intro-strip"><span data-lucide="info"></span><span><strong>Prototype data</strong> · Applications are fictional. Latest-run presence and link validation are proposed endpoint fields; confirm with JP before implementation.</span><button class="textlink" id="openSuburb">Suburb activity <i data-lucide="arrow-up-right"></i></button></div>
+    <div class="intro-strip"><span data-lucide="info"></span><span><strong>Prototype data</strong> · Fictional sample records only. Live council data connection is pending CRM development.</span><button class="textlink" id="openSuburb">Suburb activity <i data-lucide="arrow-up-right"></i></button></div>
     <section class="summary">
       <div class="stat"><div class="statlabel">Sample applications</div><div class="statvalue">18</div><div class="statfoot">Fictional records in this prototype</div></div>
       <div class="stat"><div class="statlabel">Needs review</div><div class="statvalue">6</div><div class="statfoot">Check property matches</div></div>
       <div class="stat"><div class="statlabel">Signals flagged</div><div class="statvalue">0</div><div class="statfoot">For rule review</div></div>
-      <div class="stat"><div class="statlabel">Connection</div><div class="statvalue" style="font-size:18px;margin-top:8px">Today, 8:42 am</div><div class="statfoot">No live feed connected</div></div>
+      <div class="stat"><div class="statlabel">Connection</div><div class="statvalue" style="font-size:18px;margin-top:8px">Not connected</div><div class="statfoot">CRM endpoint connection pending</div></div>
     </section>
     
     <div class="walkthrough-strip" tabindex="0" aria-describedby="walkthroughHint"><div class="walkthrough-copy"><div><strong>Agent walkthrough</strong><span>Follow a sample import to the council register, Property ID review and property context.</span></div></div><button class="btn primary" id="startWalkthrough">Review sample flow <i data-lucide="arrow-right"></i></button><div class="walkthrough-hint" id="walkthroughHint" role="tooltip"><strong>See how an agent reviews a council application</strong>Follow a fictional import through source review, property matching and permit coverage. This guided demo makes no live CRM changes.</div></div>
@@ -263,7 +282,7 @@ svg.lucide{width:17px;height:17px;stroke-width:2;flex-shrink:0}.btn svg.lucide,.
       <button class="btn" id="clear">Clear filters</button>
     </div>
     <section class="tablewrap">
-      <div class="tabletop"><strong>Recent activity</strong><span class="push">Sorted by newest first</span></div>
+      <div class="tabletop"><strong>Recent activity</strong><span class="push">Sample register records</span></div>
       <table class="table">
         <thead><tr><th>Property</th><th>Activity</th><th>Stage</th><th>Council</th><th>Date lodged</th><th>CRM match</th><th></th></tr></thead>
         <tbody id="rows"></tbody>
@@ -366,7 +385,7 @@ const signalFor=d=>d.signal||d.sampleSignal||'None / unclear';
 const matchLabel=d=>d.match==='held'?'On hold':d.match==='confirmed'?'Matched':d.match==='unmatched'?'No match':d.match==='unrecognised'?'Address not recognised':d.match==='lookup_error'?'Lookup error':d.match==='suggested'?'Likely match':'Review match';
 const reviewNeeded = d => !d.dismissed && (d.match !== 'confirmed' || propertyLinkState(d) === 'review');
 const stageTone=s=>s==='Approved'?'green':s==='Advertising'||s==='Further info'?'amber':s==='In progress'?'blue':'gray';
-function stats(){const counts={all:data.length,review:data.filter(reviewNeeded).length,flagged:data.filter(d=>d.signalFlag&&!d.dismissed).length,dismissed:data.filter(d=>d.dismissed).length};$('tabs').innerHTML=[['all','All activity'],['review','Needs match review'],['flagged','Flagged signals'],['dismissed','Dismissed']].map(([key,label])=>`<button class="tab ${tab===key?'selected':''}" data-tab="${key}">${label} <span style="color:#9aa3aa">${counts[key]}</span></button>`).join('');$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;shown=5;render()});const stat=$('activityView').querySelectorAll('.statvalue');stat[0].textContent=data.length;stat[1].textContent=counts.review;stat[2].textContent=data.filter(d=>d.signalFlag).length;stat[3].textContent='Sample data';}
+function stats(){const counts={all:data.length,review:data.filter(reviewNeeded).length,flagged:data.filter(d=>d.signalFlag&&!d.dismissed).length,dismissed:data.filter(d=>d.dismissed).length};$('tabs').innerHTML=[['all','All activity']].map(([key,label])=>`<button class="tab ${tab===key?'selected':''}" data-tab="${key}">${label} <span style="color:#9aa3aa">${counts[key]}</span></button>`).join('');$('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;shown=5;render()});const stat=$('activityView').querySelectorAll('.statvalue');stat[0].textContent=data.length;stat[1].textContent=counts.review;stat[2].textContent=data.filter(d=>d.signalFlag).length;stat[3].textContent='Not connected';}
 function filteredActivity(){const q=$('search').value.toLowerCase().trim(),c=$('council').value,k=$('kind').value;return data.map((d,i)=>({d,i})).filter(({d})=>(tab==='all'||tab==='review'&&reviewNeeded(d)||tab==='flagged'&&d.signalFlag&&!d.dismissed||tab==='dismissed'&&d.dismissed)&&(!q||`${d.address} ${d.suburb} ${d.app}`.toLowerCase().includes(q))&&(!c||d.council===c)&&(!k||activityType(d)===k)&&(!$('matchFilter').value||($('matchFilter').value==='Needs review'?reviewNeeded(d):matchLabel(d)===$('matchFilter').value))&&(!$('listFilter').value||sourceLists(d).includes($('listFilter').value))&&(!$('date').value||(d.date&&new Date(d.date)>=new Date($('date').value)))&&(!$('dateTo').value||(d.date&&new Date(d.date)<=new Date($('dateTo').value))));
 }
 function downloadCouncilActivity(records){
@@ -1372,11 +1391,14 @@ $('councilAssistantForm').onsubmit = event => {
   if (prompt) handleAssistantPrompt(prompt);
   input.focus();
 };
-let councilActivityMode = 'assistant';
+let councilActivityMode = 'traditional';
 try {
   if (localStorage.getItem('collings-council-activity-mode') === 'traditional') councilActivityMode = 'traditional';
 } catch {}
-setCouncilActivityMode(councilActivityMode);
+setCouncilActivityMode('traditional');
+// v3.4 scope: keep Council Activity as the only reachable view.
+$('viewProperty').onclick=()=>toast('Property navigation requires the connected CRM.');
+$('activityView').querySelectorAll('.statfoot')[3].textContent='CRM endpoint connection pending';
 
 </script>
 </body>
